@@ -120,22 +120,28 @@ export default function Exhibition({ id }) {
 
   if (!car) {
     return (
-      <main className="page">
-        {error ? <><p className="error">{error}</p><Link to="/">返回我的馆藏</Link></> : <p className="muted">正在打开展厅…</p>}
+      <main className="page state">
+        {error ? <><p className="error">{error}</p><Link to="/" className="button secondary">返回我的馆藏</Link></> : <p className="muted">正在打开展厅…</p>}
       </main>
     );
   }
 
   return (
     <main className="page exhibition">
-      <Link to="/" className="back">← 返回我的馆藏</Link>
-      <header className="exhibit-head">
-        <p className="eyebrow">{car.brand}</p>
-        <h1>{car.model}</h1>
-        <p className="years">{yearText(car.yearStart, car.yearEnd)}</p>
-      </header>
+      <div className="showcase">
+        <div className="showcase-inner">
+          <header className="exhibit-head">
+            <Link to="/" className="back">← 返回我的馆藏</Link>
+            <div className="exhibit-title">
+              <p className="eyebrow">{car.brand}</p>
+              <h1>{car.model}</h1>
+              <p className="years">{yearText(car.yearStart, car.yearEnd)}</p>
+            </div>
+          </header>
 
-      <Gallery car={car} />
+          <Gallery car={car} />
+        </div>
+      </div>
 
       <div className="exhibit-body">
         <section className="history">

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, yearText } from './api.js';
 import { Link } from './router.jsx';
+import { CarSketch } from './Decor.jsx';
 
 export default function Collection() {
   const [cars, setCars] = useState(null);
@@ -27,7 +28,7 @@ export default function Collection() {
   };
 
   return (
-    <main className="page">
+    <main className="page collection">
       <div className="page-head">
         <div>
           <p className="eyebrow">常设展</p>
@@ -65,6 +66,7 @@ export default function Collection() {
       )}
       {cars?.length === 0 && (
         <div className="empty">
+          <CarSketch />
           <p>墙上还空着。上传几张车的照片，为它布置第一间展厅。</p>
           <Link to="/upload" className="button primary">入藏第一辆车</Link>
         </div>

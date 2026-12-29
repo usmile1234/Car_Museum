@@ -7,6 +7,9 @@ import Upload from './Upload.jsx';
 import Confirm from './Confirm.jsx';
 import Exhibition from './Exhibition.jsx';
 import { Link, navigate } from './router.jsx';
+import { Emblem } from './Decor.jsx';
+import '@fontsource/cormorant-garamond/latin-500.css';
+import '@fontsource/cormorant-garamond/latin-600.css';
 import './styles.css';
 
 function App() {
@@ -57,17 +60,22 @@ function App() {
   else if ((m = path.match(/^\/confirm\/([\w-]+)$/))) page = <Confirm key={m[1]} id={m[1]} recognitionAvailable={session.recognitionAvailable} />;
   else if ((m = path.match(/^\/cars\/([\w-]+)$/))) page = <Exhibition key={m[1]} id={m[1]} />;
   else if (path === '/') page = <Collection />;
-  else page = <main className="page"><p>这里没有展厅。</p><Link to="/">返回我的馆藏</Link></main>;
+  else page = <main className="page state"><p>这里没有展厅。</p><Link to="/" className="button secondary">返回我的馆藏</Link></main>;
+
+  const inCollection = path === '/' || path.startsWith('/cars/');
+  const inIntake = path === '/upload' || path.startsWith('/confirm/');
 
   return (
     <>
       <header className="topbar">
-        <Link to="/" className="brand">汽车个人博物馆</Link>
-        <nav>
-          <Link to="/">我的馆藏</Link>
-          <Link to="/upload">入藏新车</Link>
-          <button type="button" className="linkish" onClick={logout}>退出</button>
-        </nav>
+        <div className="topbar-inner">
+          <Link to="/" className="brand"><Emblem /><span>汽车个人博物馆</span></Link>
+          <nav>
+            <Link to="/" className={inCollection ? 'nav-link active' : 'nav-link'} aria-current={path === '/' ? 'page' : undefined}>我的馆藏</Link>
+            <Link to="/upload" className={inIntake ? 'nav-link active' : 'nav-link'} aria-current={path === '/upload' ? 'page' : undefined}>入藏新车</Link>
+            <button type="button" className="nav-exit" onClick={logout}>退出</button>
+          </nav>
+        </div>
       </header>
       {page}
       <footer className="footer">仅本人可见的私人馆藏</footer>
