@@ -184,3 +184,49 @@ test('normalizes candidate output', () => {
   assert.equal(c.yearEnd, 2018);
   assert.equal(c.uncertainFields.length, 4);
 });
+
+test('photos are never cached and are refused after logout', async () => {
+  const { base, upload } = await setup();
+  const login = await fetch(`${base}/api/login`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ username: DEMO_USER.username, password: DEMO_USER.password }),
+  });
+  const cookie = login.headers.get('set-cookie').split(';')[0];
+  const url = base + (await upload(1)).photos[0].url;
+  const photo = await fetch(url, { headers: { cookie } });
+  assert.equal(photo.status, 200);
+  assert.equal(photo.headers.get('cache-control'), 'private, no-store');
+  await fetch(`${base}/api/logout`, { method: 'POST', headers: { cookie } });
+  assert.equal((await fetch(url, { headers: { cookie } })).status, 401);
+});
+
+test('lists pending drafts and reports recognition in progress', async () => {
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'museum-'));
+  let release;
+  const vision = { available: true, recognize: () => new Promise((r) => { release = r; }), history: async () => null };
+  const server = http.createServer(createApp({ dataDir, vision }));
+  const base = await listen(server);
+  cleanups.push(() => { server.closeAllConnections(); server.close(); fs.rmSync(dataDir, { recursive: true, force: true }); });
+  const login = await fetch(`${base}/api/login`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ username: DEMO_USER.username, password: DEMO_USER.password }),
+  });
+  const cookie = login.headers.get('set-cookie').split(';')[0];
+  const form = new FormData();
+  form.append('photos', new Blob([PNG], { type: 'image/png' }), 'a.png');
+  const draft = await (await fetch(`${base}/api/drafts`, { method: 'POST', headers: { cookie }, body: form })).json();
+  const get = async (p) => (await fetch(base + p, { headers: { cookie } })).json();
+  assert.deepEqual((await get('/api/drafts')).drafts.map((d) => d.id), [draft.id]);
+
+  const pending = fetch(`${base}/api/drafts/${draft.id}/recognize`, { method: 'POST', headers: { cookie } });
+  while (!release) await new Promise((r) => setTimeout(r, 10));
+  assert.equal((await get(`/api/drafts/${draft.id}`)).recognizing, true);
+  release({ status: 'ok', message: '', candidates: [] });
+  assert.equal((await (await pending).json()).recognizing, false);
+  assert.equal((await get(`/api/drafts/${draft.id}`)).recognizing, false);
+  await fetch(`${base}/api/drafts/${draft.id}`, { method: 'DELETE', headers: { cookie } });
+  assert.equal((await get('/api/drafts')).drafts.length, 0);
+  assert.equal(fs.readdirSync(path.join(dataDir, 'photos')).length, 0);
+});

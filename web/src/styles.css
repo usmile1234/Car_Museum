@@ -129,8 +129,8 @@ dd .pending { margin-left: 0; }
 .thumbs button { padding: 2px; border: 1px solid transparent; background: none; opacity: 0.6; }
 .thumbs button.active { border-color: var(--ink); opacity: 1; }
 .thumbs img { width: 88px; height: 66px; object-fit: cover; }
-.lightbox { position: fixed; inset: 0; background: rgba(20, 20, 18, 0.94); z-index: 10; display: grid; place-items: center; padding: 2rem; }
-.lightbox img { max-height: 90vh; max-width: 92vw; object-fit: contain; }
+.lightbox { position: fixed; inset: 0; background: rgba(20, 20, 18, 0.94); z-index: 10; display: flex; align-items: center; justify-content: center; padding: 4rem clamp(0.75rem, 4vw, 2rem); overflow: hidden; }
+.lightbox img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; }
 .lightbox .close { position: absolute; top: 1.25rem; right: 1.25rem; background: none; color: #fff; border: 1px solid rgba(255, 255, 255, 0.5); padding: 0.4rem 1rem; }
 
 .exhibit-body { max-width: 1000px; margin: 4rem auto 0; display: grid; grid-template-columns: 1.5fr 1fr; gap: 4rem; align-items: start; }
@@ -162,3 +162,12 @@ dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
   .nav-arrow.next { right: 0.4rem; }
   .thumbs img { width: 68px; height: 51px; }
 }
+
+.pending-drafts { margin-bottom: 3rem; background: #fff; border: 1px solid var(--line); padding: 1.5rem; }
+.pending-drafts h2 { font-size: 1.1rem; margin-bottom: 1rem; }
+.pending-drafts ul { list-style: none; margin: 0; padding: 0; }
+.pending-drafts li { display: flex; align-items: center; gap: 1rem; padding: 0.75rem 0; border-top: 1px solid var(--line); flex-wrap: wrap; }
+.pending-drafts img { width: 96px; height: 72px; object-fit: cover; }
+.draft-info { flex: 1; min-width: 10rem; }
+.draft-info strong { font-family: var(--serif); font-weight: 500; }
+.draft-actions { display: flex; align-items: center; gap: 1rem; }

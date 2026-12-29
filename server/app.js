@@ -59,9 +59,10 @@ function ownerNotes(body) {
 }
 
 const publicPhoto = (p) => ({ id: p.id, category: p.category, url: `/api/photos/${p.id}` });
-const publicDraft = (d) => ({
+const publicDraft = (d, recognizing = false) => ({
   id: d.id,
   createdAt: d.createdAt,
+  recognizing,
   photos: d.photos.map(publicPhoto),
   recognition: d.recognition && {
     ...d.recognition,
@@ -124,6 +125,7 @@ export function createApp({ dataDir, vision = new VisionClient(visionConfigFromE
       store.save();
     }
     res.clearCookie(COOKIE, { path: '/' });
+    res.setHeader('Clear-Site-Data', '"cache"');
     res.status(204).end();
   });
 
@@ -172,7 +174,19 @@ export function createApp({ dataDir, vision = new VisionClient(visionConfigFromE
     res.status(201).json(publicDraft(draft));
   });
 
-  api.get('/drafts/:id', (req, res) => res.json(publicDraft(getDraft(req))));
+  const recognizing = new Set();
+  const confirming = new Set();
+  const viewDraft = (d) => publicDraft(d, recognizing.has(d.id));
+
+  api.get('/drafts', (req, res) => {
+    const drafts = Object.values(store.data.drafts)
+      .filter((d) => d.ownerId === req.userId)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .map(viewDraft);
+    res.json({ drafts });
+  });
+
+  api.get('/drafts/:id', (req, res) => res.json(viewDraft(getDraft(req))));
 
   api.delete('/drafts/:id', (req, res) => {
     const draft = getDraft(req);
@@ -181,9 +195,6 @@ export function createApp({ dataDir, vision = new VisionClient(visionConfigFromE
     store.removePhotos(draft.photos);
     res.status(204).end();
   });
-
-  const recognizing = new Set();
-  const confirming = new Set();
 
   api.post('/drafts/:id/recognize', async (req, res) => {
     const draft = getDraft(req);
@@ -301,8 +312,7 @@ export function createApp({ dataDir, vision = new VisionClient(visionConfigFromE
     const all = [...Object.values(store.data.cars), ...Object.values(store.data.drafts)];
     const photo = all.filter((x) => x.ownerId === req.userId).flatMap((x) => x.photos).find((p) => p.id === req.params.id);
     if (!photo || !fs.existsSync(store.photoPath(photo))) throw new HttpError(404, '未找到这张照片。');
-    res.setHeader('Cache-Control', 'private, max-age=3600');
-    res.type(photo.mime).sendFile(store.photoPath(photo), { dotfiles: 'allow', cacheControl: false });
+    res.type(photo.mime).sendFile(store.photoPath(photo), { dotfiles: 'allow', cacheControl: false, etag: false, lastModified: false });
   });
 
   api.use(() => {

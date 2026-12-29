@@ -5,6 +5,14 @@ import { OwnerFields } from './OwnerFields.jsx';
 
 const EMPTY = { brand: '', model: '', yearStart: '', yearEnd: '', trim: '' };
 
+function noticeText(result, available) {
+  if (!available) return '识别暂不可用：服务器未配置视觉模型密钥。请手动填写车辆信息。';
+  if (!result) return '识别服务没有响应，可以重试或手动填写车辆信息。';
+  if (result.status === 'unavailable') return '识别服务现已可用，可以重新识别或手动填写车辆信息。';
+  if (result.status === 'empty') return '没有在照片中识别出汽车，可以重试或手动填写车辆信息。';
+  return result.message;
+}
+
 function Pending({ show }) {
   return show ? <span className="pending">待确认</span> : null;
 }
@@ -20,6 +28,7 @@ export default function Confirm({ id, recognitionAvailable }) {
   const [fatal, setFatal] = useState('');
   const [saving, setSaving] = useState(false);
   const started = useRef(false);
+  const mounted = useRef(true);
 
   const choose = useCallback((c, index) => {
     setCandidateIndex(index);
@@ -34,25 +43,44 @@ export default function Confirm({ id, recognitionAvailable }) {
     else setCandidateIndex(-1);
   }, [choose]);
 
+  const waitForRecognition = useCallback(async () => {
+    setRecognizing(true);
+    setError('');
+    try {
+      while (true) {
+        await new Promise((r) => setTimeout(r, 1000));
+        if (!mounted.current) return;
+        const d = await api(`/drafts/${id}`);
+        if (!mounted.current) return;
+        if (!d.recognizing) {
+          apply(d);
+          return;
+        }
+      }
+    } catch (err) {
+      if (mounted.current) (err.status === 404 ? setFatal : setError)(err.message);
+    } finally {
+      if (mounted.current) setRecognizing(false);
+    }
+  }, [id, apply]);
+
   const recognize = useCallback(async () => {
     setRecognizing(true);
     setError('');
     try {
       apply(await api(`/drafts/${id}/recognize`, { method: 'POST' }));
     } catch (err) {
-      if (err.status === 409) {
-        for (let i = 0; i < 60; i++) {
-          await new Promise((r) => setTimeout(r, 1500));
-          const d = await api(`/drafts/${id}`).catch(() => null);
-          if (!d || d.recognition) { if (d) apply(d); break; }
-        }
-      } else {
-        setError(err.message);
-      }
+      if (err.status === 409) return await waitForRecognition();
+      setError(err.message);
     } finally {
       setRecognizing(false);
     }
-  }, [id, apply]);
+  }, [id, apply, waitForRecognition]);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
 
   useEffect(() => {
     if (started.current) return;
@@ -60,11 +88,12 @@ export default function Confirm({ id, recognitionAvailable }) {
     api(`/drafts/${id}`)
       .then((d) => {
         setDraft(d);
-        if (d.recognition) apply(d);
+        if (d.recognizing) waitForRecognition();
+        else if (d.recognition) apply(d);
         else recognize();
       })
       .catch((err) => setFatal(err.message));
-  }, [id, apply, recognize]);
+  }, [id, apply, recognize, waitForRecognition]);
 
   if (fatal) return <main className="page narrow"><p className="error">{fatal}</p><Link to="/upload">重新上传</Link></main>;
   if (!draft) return <main className="page narrow"><p className="muted">加载中…</p></main>;
@@ -120,16 +149,10 @@ export default function Confirm({ id, recognitionAvailable }) {
       </ul>
 
       {recognizing && <p className="notice" role="status">{recognitionAvailable ? '正在识别车辆，请稍候…' : '正在检查识别服务…'}</p>}
-      {!recognizing && result && result.status !== 'ok' && (
+      {!recognizing && result?.status !== 'ok' && (
         <div className="notice" role="status">
-          <p>{result.message}{result.status === 'unavailable' ? '请手动填写车辆信息。' : ''}</p>
+          <p>{noticeText(result, recognitionAvailable)}</p>
           {recognitionAvailable && <button type="button" className="secondary" onClick={recognize}>重新识别</button>}
-        </div>
-      )}
-      {!recognizing && !result && (
-        <div className="notice" role="status">
-          <p>识别服务没有响应，可以重试或手动填写车辆信息。</p>
-          <button type="button" className="secondary" onClick={recognize}>重新识别</button>
         </div>
       )}
       {!recognizing && candidates.length > 0 && (
