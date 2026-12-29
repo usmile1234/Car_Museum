@@ -95,7 +95,7 @@ export default function Confirm({ id, recognitionAvailable }) {
       .catch((err) => setFatal(err.message));
   }, [id, apply, recognize, waitForRecognition]);
 
-  if (fatal) return <main className="page narrow"><p className="error">{fatal}</p><Link to="/upload">重新上传</Link></main>;
+  if (fatal) return <main className="page narrow state"><p className="error">{fatal}</p><Link to="/upload" className="button secondary">重新上传</Link></main>;
   if (!draft) return <main className="page narrow"><p className="muted">加载中…</p></main>;
 
   const result = draft.recognition;
@@ -140,15 +140,17 @@ export default function Confirm({ id, recognitionAvailable }) {
   const maxYear = new Date().getFullYear() + 2;
 
   return (
-    <main className="page narrow">
-      <p className="eyebrow">入藏 · 第二步</p>
-      <h1>确认车辆信息</h1>
-      <p className="lead">核对或修改下方信息，确认后才会正式入库。</p>
+    <main className="page narrow confirm">
+      <header className="intro">
+        <p className="eyebrow">入藏 · 第二步</p>
+        <h1>确认车辆信息</h1>
+        <p className="lead">核对或修改下方信息，确认后才会正式入库。</p>
+      </header>
       <ul className="strip">
         {draft.photos.map((p, i) => <li key={p.id}><img src={p.url} alt={`第 ${i + 1} 张照片`} /><span>{p.category}</span></li>)}
       </ul>
 
-      {recognizing && <p className="notice" role="status">{recognitionAvailable ? '正在识别车辆，请稍候…' : '正在检查识别服务…'}</p>}
+      {recognizing && <p className="notice loading" role="status">{recognitionAvailable ? '正在识别车辆，请稍候…' : '正在检查识别服务…'}</p>}
       {!recognizing && result?.status !== 'ok' && (
         <div className="notice" role="status">
           <p>{noticeText(result, recognitionAvailable)}</p>
@@ -164,14 +166,14 @@ export default function Confirm({ id, recognitionAvailable }) {
                 <strong>{c.brand || '未知品牌'} {c.model || '未知车型'}</strong>
                 <span>{c.yearStart ? yearText(c.yearStart, c.yearEnd) : '年份待确认'}</span>
                 <span>{c.trim ? `配置：${c.trim}${c.uncertainFields.includes('trim') ? '（待确认）' : ''}` : '配置待确认'}</span>
-                <span className="muted">把握 {c.confidence}%</span>
+                <span className="muted confidence" style={{ '--level': `${c.confidence}%` }}>把握 {c.confidence}%</span>
               </button>
             ))}
           </div>
         </section>
       )}
 
-      <form onSubmit={submit}>
+      <form className="panel" onSubmit={submit}>
         <fieldset disabled={recognizing || saving} className="fields">
           <div className="row">
             <label>

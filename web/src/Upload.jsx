@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from './api.js';
 import { navigate } from './router.jsx';
+import { UploadIcon } from './Decor.jsx';
 
 const CATEGORIES = ['外观', '内饰', '细节', '其他'];
 const MAX = 12;
@@ -76,19 +77,22 @@ export default function Upload({ recognitionAvailable }) {
 
   return (
     <main className="page narrow">
-      <p className="eyebrow">入藏 · 第一步</p>
-      <h1>上传车辆照片</h1>
-      <p className="lead">一次上传同一辆车的多张照片，外观和内饰都可以。最多 {MAX} 张。</p>
+      <header className="intro">
+        <p className="eyebrow">入藏 · 第一步</p>
+        <h1>上传车辆照片</h1>
+        <p className="lead">一次上传同一辆车的多张照片，外观和内饰都可以。最多 {MAX} 张。</p>
+      </header>
       {!recognitionAvailable && (
         <p className="notice" role="status">识别暂不可用：服务器未配置视觉模型密钥。上传后请手动填写车辆信息。</p>
       )}
       <form onSubmit={submit}>
         <div
-          className={`dropzone${dragging ? ' over' : ''}`}
+          className={`dropzone${dragging ? ' over' : ''}${items.length ? ' compact' : ''}`}
           onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
           onDragLeave={() => setDragging(false)}
           onDrop={(e) => { e.preventDefault(); setDragging(false); add(e.dataTransfer.files); }}
         >
+          <UploadIcon />
           <p>把照片拖到这里</p>
           <button type="button" className="secondary" onClick={() => input.current.click()} disabled={busy || items.length >= MAX}>选择照片</button>
           <input
@@ -121,7 +125,7 @@ export default function Upload({ recognitionAvailable }) {
           </ul>
         )}
         {error && <p className="error" role="alert">{error}</p>}
-        <div className="actions">
+        <div className="actions upload-actions">
           <button className="primary" disabled={busy || !items.length}>
             {busy ? '上传中…' : recognitionAvailable ? '上传并识别' : '上传并填写信息'}
           </button>

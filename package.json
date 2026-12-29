@@ -13,6 +13,7 @@
     "serve": "node server/index.js"
   },
   "dependencies": {
+    "@fontsource/cormorant-garamond": "^6.0.1",
     "express": "^5.3.0",
     "multer": "^2.5.0",
     "react": "^19.3.1",
